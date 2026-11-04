@@ -72,6 +72,15 @@ svg{width:100%;height:auto;display:block}
 .toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#1c2421;color:#fff;padding:10px 16px;border-radius:10px;font-size:.9rem;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20}
 .toast.show{opacity:1}
 .scroll{overflow-x:auto}
+.macros{margin-top:10px}
+.mac{margin-top:8px}
+.ml{display:flex;justify-content:space-between;align-items:baseline;font-size:.9rem;font-weight:600}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+.chips button{flex:1;min-width:90px;background:#e0f2fe;color:#075985;border:0;border-radius:10px;padding:10px 6px;font:inherit;font-weight:700;cursor:pointer}
+button.icon.ed{color:var(--blue)}
+.tag.cb{background:#ffedd5;color:#9a3412}
+.tag.ft{background:#f3e8ff;color:#6b21a8}
+tr.tot td{font-weight:700;background:#f6f8f7}
 .warn{background:#fff7ed;color:#9a3412;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
 </style>
 </head>
@@ -92,8 +101,25 @@ svg{width:100%;height:auto;display:block}
 <div><b id="tLeft">—</b><small>الباقي</small></div>
 </div>
 <div class="bar"><i id="tBar" style="width:0"></i></div>
-<div class="prot-line"><span>💪 البروتين</span><span id="tProt">0 غم</span></div>
-<div class="bar thin"><i id="pBar" style="width:0;background:var(--blue)"></i></div>
+<div class="macros">
+<div class="mac"><div class="ml"><span>💪 بروتين</span><span id="mP">0 غم</span></div><div class="bar thin"><i id="bP" style="width:0;background:var(--blue)"></i></div></div>
+<div class="mac"><div class="ml"><span>🍞 كارب</span><span id="mC">0 غم</span></div><div class="bar thin"><i id="bC" style="width:0;background:var(--orange)"></i></div></div>
+<div class="mac"><div class="ml"><span>🧈 دهون</span><span id="mF">0 غم</span></div><div class="bar thin"><i id="bF" style="width:0;background:#a855f7"></i></div></div>
+</div>
+</div>
+<div class="card">
+<h2>💧 الماء</h2>
+<div class="ml"><span>شربت <b id="wtDrank">0</b> مل</span><span class="muted" id="wtNeed"></span></div>
+<div class="bar"><i id="wtBar" style="width:0;background:#0ea5e9"></i></div>
+<div class="chips">
+<button data-ml="250">🥛 كلاص 250</button><button data-ml="500">🍶 قنينة 500</button><button data-ml="1500">🧴 قنينة 1500</button>
+</div>
+<div class="row" style="margin-top:8px">
+<input id="wtCustom" type="number" inputmode="numeric" min="0" placeholder="كمية ثانية بالمل">
+<button class="btn sec" id="wtAdd" style="margin-top:0">➕ إضافة</button>
+<button class="btn sec" id="wtUndo" style="margin-top:0">↩️ تراجع</button>
+</div>
+<p class="muted" id="wtNote"></p>
 </div>
 <div class="card">
 <h2>➕ ضيف أكلة</h2>
@@ -116,19 +142,26 @@ svg{width:100%;height:auto;display:block}
 <div class="card">
 <h2>📋 جدول اليوم</h2>
 <table><tbody id="dayTable"></tbody></table>
+<p class="muted">ب = بروتين · ك = كارب · د = دهون (بالغرام)</p>
 </div>
 </section>
 <section class="tab" id="tab-foods">
 <div class="card">
-<h2>🍽️ ضيف أكلة من عندك</h2>
+<h2 id="cfTitle">🍽️ ضيف أكلة من عندك</h2>
 <label>اسم الأكلة</label><input id="cfName" placeholder="مثلاً: كبة أمي">
 <div class="row">
 <div><label>سعرات لكل 100 غم</label><input id="cfKcal" type="number" inputmode="decimal" min="0"></div>
 <div><label>بروتين لكل 100 غم</label><input id="cfProt" type="number" inputmode="decimal" min="0" step="0.1" placeholder="اختياري"></div>
 </div>
+<div class="row">
+<div><label>كارب لكل 100 غم</label><input id="cfCarb" type="number" inputmode="decimal" min="0" step="0.1" placeholder="اختياري"></div>
+<div><label>دهون لكل 100 غم</label><input id="cfFat" type="number" inputmode="decimal" min="0" step="0.1" placeholder="اختياري"></div>
+</div>
 <label>وزن القطعة بالغرام (اختياري)</label><input id="cfPiece" type="number" inputmode="decimal" min="0">
 <label>الصنف</label><select id="cfCat"></select>
 <button class="btn" id="cfAdd">حفظ الأكلة</button>
+<button class="btn sec" id="cfCancel" hidden>إلغاء التعديل</button>
+<p class="muted">القيم مكتوبة على غلاف أغلب المنتجات (لكل 100 غم). تكدر تعدّل أكلاتك بزر ✎ بالقائمة.</p>
 </div>
 <div class="card">
 <h2>📖 قائمة الأكلات (لكل 100 غم)</h2>
@@ -137,23 +170,40 @@ svg{width:100%;height:auto;display:block}
 <select id="fCat"></select>
 </div>
 <p class="muted">القيم تقريبية. الأكلات المطبوخة (مثل الدولمة والمرق) تختلف حسب الزيت وطريقة الطبخ.</p>
-<div class="scroll"><table><thead><tr><th>الأكلة</th><th class="num">سعرة</th><th class="num">بروتين</th><th></th></tr></thead><tbody id="foodTable"></tbody></table></div>
+<div class="scroll"><table><thead><tr><th>الأكلة</th><th class="num">سعرة</th><th class="num">بروتين</th><th class="num">كارب</th><th class="num">دهون</th><th></th></tr></thead><tbody id="foodTable"></tbody></table></div>
 </div>
 </section>
 <section class="tab" id="tab-stats">
 <div class="card">
-<h2>⚖️ سجّل وزنك</h2>
+<h2 id="wTitle">⚖️ سجّل وزنك</h2>
 <div class="row">
 <div><label>التاريخ</label><input id="wDate" type="date"></div>
 <div><label>الوزن (كغم)</label><input id="wVal" type="number" inputmode="decimal" step="0.1" min="0"></div>
 </div>
 <button class="btn" id="wAdd">حفظ الوزن</button>
+<button class="btn sec" id="wCancel" hidden>إلغاء التعديل</button>
+<p class="muted">كتبت وزن غلط؟ اضغط ✎ جنبه بـ«سجل الوزن» جوه وعدّله. التعديل يغيّر الوزن بس، وأكلك المسجّل بالأيام الراحت يبقى مثل ما هو.</p>
 <p class="muted">نصيحة: توزّن مرة بالأسبوع، بنفس اليوم والوقت (الصبح قبل الأكل).</p>
 </div>
 <div class="card"><h2>📊 ملخص عام</h2><div class="stats-grid" id="overview"></div></div>
 <div class="card"><h2>💡 ملاحظاتي إلك</h2><ul class="insights" id="insights"></ul></div>
 <div class="card"><h2>📉 تغيّر الوزن</h2><div id="wChart"></div></div>
 <div class="card"><h2>🔥 سعرات آخر 7 أيام</h2><div id="cChart"></div></div>
+<div class="card"><h2>🍗 شكد أكلت من كل أكلة</h2>
+<div class="row">
+<select id="cPeriod"></select>
+<select id="cGroup"><option value="food">حسب الأكلة</option><option value="cat">حسب الصنف</option></select>
+</div>
+<div class="row" style="margin-top:8px">
+<input id="cSearch" placeholder="ابحث، مثلاً: دجاج أو بيض">
+<select id="cSort"><option value="g">الأكثر كمية</option><option value="k">الأكثر سعرات</option><option value="n">الأكثر مرات</option></select>
+</div>
+<p class="muted" id="cSummary"></p>
+<div class="scroll"><table>
+<thead><tr><th id="cHead">الأكلة</th><th class="num">مرات</th><th class="num">الكمية</th><th class="num">العدد</th><th class="num">سعرات</th><th class="num">بروتين</th></tr></thead>
+<tbody id="cTable"></tbody></table></div>
+<p class="muted">«العدد» يطلع للأكلات اللي إلها وزن قطعة، مثل البيض والصمون والتمر.</p>
+</div>
 <div class="card"><h2>🗓️ كل أسبوع</h2><div class="scroll"><table>
 <thead><tr><th>الأسبوع</th><th class="num">أيام</th><th class="num">معدل يومي</th><th class="num">بروتين</th><th class="num">الوزن</th><th class="num">التغيّر</th></tr></thead>
 <tbody id="weekTable"></tbody></table></div>
@@ -192,6 +242,7 @@ svg{width:100%;height:auto;display:block}
 <div><label>الوزن اللي تريد توصله</label><input id="pGoal" type="number" inputmode="decimal" step="0.1" min="30"></div>
 </div>
 <button class="btn" id="pSave">احسب واحفظ</button>
+<p class="muted">إذا كتبت وزنك الأول غلط، عدّله من «سجل الوزن» بتبويب الإحصائيات (زر ✎). إذا غيّرته هنا ينحسب كوزن جديد لليوم.</p>
 </div>
 <div class="card" id="resultCard" hidden>
 <h2>🎯 النتيجة</h2>
@@ -268,7 +319,43 @@ const FOODS = [
 ['ببسي / كولا',42,0,11,330],['ببسي دايت',0,0,11,330],['عصير برتقال',45,0.7,11],['عصير معلب',50,0.2,11],
 ['شاي بدون سكر',1,0,11],['شاي بملعقة سكر',25,0,11,100],['قهوة سادة',2,0.1,11],['نسكافيه بحليب وسكر',60,2,11],
 ['عيران / شنينة',37,1.7,11],['مشروب طاقة',45,0,11,250],['حليب بالشوكولاتة',83,3.2,11],['ماء',0,0,11]
-].map((f,i)=>({id:'b'+i, n:f[0], c:f[1], pr:f[2], cat:CATS[f[3]], p:f[4]||0}));
+];
+/* الكارب والدهون لكل 100 غم: [كارب, دهون] — قيم تقريبية */
+const CF = {
+'تمن أبيض مطبوخ':[28,0.3],'تمن بسمتي مطبوخ':[25,0.4],'برغل مطبوخ':[18.6,0.2],'صمون عراقي':[52,2.5],'خبز تنور':[55,1.5],'خبز عربي (رغيف)':[55,1.5],
+'خبز أسمر':[41,3.4],'خبز توست':[49,3.2],'لفة شاورما (خبز صاج)':[56,3],'معكرونة مطبوخة':[31,0.9],'شعرية مطبوخة':[29,1.5],'شوفان':[66,7],
+'كورن فليكس':[84,0.4],'بطاطا مسلوقة':[20,0.1],'بطاطا مقلية (چبس)':[41,15],'بطاطا مشوية بالفرن':[21,0.1],'ذرة مسلوقة':[21,1.5],'طحين أبيض':[76,1],
+'كعك / كليجة':[60,18],'بسكويت مالح':[70,13],
+'صدر دجاج مشوي':[0,3.6],'فخذ دجاج مشوي':[0,10.9],'دجاج مقلي':[8,13],'دجاج مسلوق':[0,6.5],'لحم غنم مطبوخ':[0,21],'لحم بقر مطبوخ':[0,15],
+'لحم مفروم مطبوخ':[0,17],'كباب لحم':[3,22],'تكة لحم':[1,13],'تكة دجاج':[2,5],'كبدة مقلية':[4,6],'سمك مسگوف (مشوي)':[0,7.5],'سمك مقلي':[7,14],
+'تونة معلبة بالماء':[0,1],'تونة معلبة بالزيت':[0,8],'روبيان مطبوخ':[0.2,0.3],'نقانق':[3,27],'مرتديلا':[3,26],'لحم ستيك مشوي':[0,19],
+'بيض مسلوق':[1.1,11],'بيض مقلي':[0.8,15],'أومليت':[0.6,12],'حليب كامل الدسم':[4.8,3.3],'حليب قليل الدسم':[5,1],'لبن (زبادي) كامل الدسم':[4.7,3.3],
+'لبن قليل الدسم':[5.5,1],'قيمر':[3,37],'جبن أبيض (عرب)':[4,21],'جبنة شيدر':[1.3,33],'جبنة موزاريلا':[2.2,20],'جبنة مثلثات':[6,20],'لبنة':[4,14],
+'زبدة':[0.1,81],'جبن قريش (كوتج)':[3.4,4.3],
+'عدس مطبوخ':[20,0.4],'شوربة عدس':[9,1.2],'حمص مسلوق':[27,2.6],'حمص بالطحينة':[14,9.6],'فلافل':[32,18],'فاصوليا يابسة مطبوخة':[23,0.5],
+'باگلة (باقلاء) مطبوخة':[19,0.4],'لوبيا مطبوخة':[21,0.5],'ماش مطبوخ':[19,0.4],'فول مدمس':[16,2],
+'دولمة':[22,7.5],'مرگة باميا':[7,5],'مرگة فاصوليا':[9,3.5],'قيمة':[12,5.5],'برياني':[24,6],'تشريب':[14,6.5],'كبة حلب':[28,11],
+'كبة برغل مقلية':[26,15],'كبة موصلية':[25,13],'پاچة':[3,10],'مقلوبة':[22,6],'تبسي باذنجان':[10,10],'مسگوف مع تمن (معدّل)':[16,5],
+'كباب عروگ':[18,19],'شيخ محشي':[9,9.5],'محشي (يابسة)':[20,6],'سمبوسة مقلية':[30,17],'فطاير / معجنات':[38,13],'منسف':[18,9],'كشري':[26,2],
+'تبولة':[11,7.5],'فتوش':[9,5.5],'مرگة بطاطا':[10,4.8],'مرگة شجر (كوسة)':[6,5],'شوربة خضار':[6,1],'هريسة':[17,3.8],
+'بيتزا':[33,10],'همبرگر':[24,12],'ساندويج شاورما دجاج':[22,9.5],'ساندويج شاورما لحم':[22,12],'ساندويج فلافل':[32,10],'زنگر':[24,12.5],
+'بروستد':[10,16],'ناگتس دجاج':[18,18],'هوت دوگ':[24,17],'اندومي (مطبوخ)':[26,8],
+'خيار':[3.6,0.1],'طماطة':[3.9,0.2],'خس':[2.9,0.2],'جزر':[9.6,0.2],'بصل':[9.3,0.1],'فلفل أخضر':[4.6,0.2],'فلفل ملون':[6,0.3],'باذنجان مشوي':[8,0.2],
+'باذنجان مقلي':[9,29],'شجر (كوسة)':[3.1,0.3],'سبانخ':[3.6,0.4],'بروكلي':[6.6,0.4],'قرنابيط':[5,0.3],'قرنابيط مقلي':[10,19],'فطر':[3.3,0.3],
+'ملفوف (لهانة)':[5.8,0.1],'شمندر':[9.6,0.2],'سلطة خضراء بدون زيت':[4,0.2],'زيتون':[6,10.7],'طرشي':[4,0.2],
+'تفاح':[14,0.2],'موز':[23,0.3],'برتقال':[12,0.1],'لالنگي (يوسفي)':[13,0.3],'عنب':[18,0.2],'رگي (بطيخ أحمر)':[7.6,0.2],'بطيخ (شمام)':[8.2,0.2],
+'تمر':[75,0.4],'رمان':[19,1.2],'فراولة':[7.7,0.3],'مشمش':[11,0.4],'خوخ':[9.5,0.3],'كيوي':[15,0.5],'مانگو':[15,0.4],'أناناس':[13,0.1],'تين':[19,0.3],
+'عرموط (كمثرى)':[15,0.1],'أفوكادو':[8.5,14.7],'كرز':[16,0.2],'زبيب':[79,0.5],
+'لوز':[22,50],'جوز':[14,65],'فستق حلبي':[28,45],'كاجو':[30,44],'فول سوداني':[16,49],'حب شمسي':[20,51],'حب رگي':[15,47],'زبدة فول سوداني':[20,50],'بندق':[17,61],
+'سكر':[100,0],'عسل':[82,0],'دبس':[72,0.3],'شوكولاتة بالحليب':[59,30],'شوكولاتة داكنة':[46,31],'بقلاوة':[50,23],'كنافة':[45,22],'زلابية':[55,19],
+'كيك':[52,16],'بسكويت حلو':[68,21],'آيس كريم':[24,11],'حلاوة طحينية':[56,30],'مربى':[63,0.1],'من السما':[90,1],'داطلي':[50,18],
+'چيبس (كيس)':[53,35],'كاسترد / محلبية':[19,3.5],'كليچة تمر':[62,18],
+'زيت زيتون':[0,100],'زيت نباتي':[0,100],'دهن حر (سمن)':[0,100],'طحينة':[21,54],'مايونيز':[1,75],'كاتشب':[26,0.1],'صلصة رانش':[6,45],'خردل':[5.8,3.3],
+'ببسي / كولا':[10.6,0],'ببسي دايت':[0,0],'عصير برتقال':[10.4,0.2],'عصير معلب':[12,0.1],'شاي بدون سكر':[0.2,0],'شاي بملعقة سكر':[6.3,0],
+'قهوة سادة':[0,0],'نسكافيه بحليب وسكر':[9,2],'عيران / شنينة':[2.9,2],'مشروب طاقة':[11,0],'حليب بالشوكولاتة':[10.4,3.4],'ماء':[0,0]
+};
+FOODS.forEach((f,i)=>{ const m = CF[f[0]]||[0,0]; FOODS[i] = {id:'b'+i, n:f[0], c:f[1], pr:f[2], cb:m[0], ft:m[1], cat:CATS[f[3]], p:f[4]||0}; });
+const WATER_ID = (FOODS.find(f=>f.n==='ماء')||{}).id;
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const norm = s => String(s).replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[گ]/g,'ك').replace(/چ/g,'ج').replace(/پ/g,'ب').replace(/\s+/g,' ').trim().toLowerCase();
@@ -283,7 +370,7 @@ const fmt = x => Math.round(x).toLocaleString('en-US');
 const today = () => ds(new Date());
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),1800); }
 const KEY = 'calorie_app_v1';
-const blank = () => ({profile:null, custom:[], log:{}, weights:[]});
+const blank = () => ({profile:null, custom:[], log:{}, weights:[], water:{}});
 let S = load();
 function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && typeof d==='object') return Object.assign(blank(), d); }catch(e){} return blank(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('ما كدرت أحفظ — المتصفح مانع الحفظ'); } }
@@ -305,10 +392,22 @@ const dayTotal = d => (S.log[d]||[]).reduce((a,b)=>a+b.kcal, 0);
 const dayProt = d => (S.log[d]||[]).reduce((a,b)=>a+(b.prot||0), 0);
 function protBase(p){ const bmi = p.weight/Math.pow(p.height/100,2); if(p.goal && p.goal < p.weight) return p.goal; return bmi>=30 ? 25*Math.pow(p.height/100,2) : p.weight; }
 const protTarget = p => Math.round(1.6*protBase(p));
+// الدهون ≈ 27% من السعرات، والكارب هو الباقي بعد البروتين والدهون
+function macroTargets(p){
+const c = calc(p), pr = protTarget(p), ft = Math.round(c.target*0.27/9);
+return {pr, ft, cb: Math.max(0, Math.round((c.target - pr*4 - ft*9)/4))};
+}
+// الكارب والدهون للأكلة المسجلة؛ الأكلات القديمة تنحسب من قيم الأكلة
+function em(it, k){ if(it[k]!=null) return it[k]; const f = foodById(it.fid); return f && f[k] ? f[k]*it.grams/100 : 0; }
+const dayMac = (d,k) => (S.log[d]||[]).reduce((a,it)=>a+em(it,k), 0);
+const macTag = (p,c,f) => `<span class="tag p">ب ${r1(p)}</span> <span class="tag cb">ك ${r1(c)}</span> <span class="tag ft">د ${r1(f)}</span>`;
+// الماء: 35 مل لكل كيلو + نص لتر إذا تلعب رياضة متوسطة أو أكثر
+const waterNeed = p => Math.min(4500, Math.round((p.weight*35 + (p.act>=1.55 ? 500 : 0))/50)*50);
+const dayWater = d => (S.water[d]||[]).reduce((a,b)=>a+b,0) + (S.log[d]||[]).filter(it=>it.fid===WATER_ID).reduce((a,it)=>a+it.grams,0);
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => {
 document.querySelectorAll('nav button').forEach(x=>x.classList.toggle('active', x===b));
 document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active', s.id==='tab-'+b.dataset.tab));
-render(); window.scrollTo(0,0);
+fillProfile(); render(); window.scrollTo(0,0);
 });
 let curDate = today();
 let selFood = null;
@@ -321,7 +420,7 @@ function renderResults(){
 const q = norm($('#foodSearch').value), box = $('#results');
 if(!q || selFood){ box.hidden = true; return; }
 const list = allFoods().filter(f => norm(f.n).includes(q)).slice(0,30);
-box.innerHTML = list.map(f => `<div class="opt" data-id="${f.id}">${esc(f.n)}<small>${fmt(f.c)} سعرة · ${r1(f.pr||0)} غ بروتين /100غ</small></div>`).join('')
+box.innerHTML = list.map(f => `<div class="opt" data-id="${f.id}">${esc(f.n)}<small>${fmt(f.c)} سعرة · ب ${r1(f.pr||0)} · ك ${r1(f.cb||0)} · د ${r1(f.ft||0)} /100غ</small></div>`).join('')
 || '<div class="opt muted">ما لكيت هالأكلة — تكدر تضيفها من تبويب الأكلات</div>';
 box.hidden = false;
 }
@@ -340,13 +439,13 @@ function updatePreview(){
 const pv = $('#preview');
 if(!selFood){ pv.hidden = true; return; }
 const g = grams();
-pv.textContent = `${selFood.n} — ${fmt(g)} غم = ${fmt(selFood.c*g/100)} سعرة · ${r1((selFood.pr||0)*g/100)} غم بروتين`;
+pv.textContent = `${selFood.n} — ${fmt(g)} غم = ${fmt(selFood.c*g/100)} سعرة · بروتين ${r1((selFood.pr||0)*g/100)} · كارب ${r1((selFood.cb||0)*g/100)} · دهون ${r1((selFood.ft||0)*g/100)} غم`;
 pv.hidden = false;
 }
 $('#addBtn').onclick = () => {
 if(!selFood){ toast('اختار أكلة من القائمة أول'); $('#foodSearch').focus(); return; }
 const g = grams(); if(g<=0){ toast('اكتب الكمية'); return; }
-(S.log[curDate] = S.log[curDate]||[]).push({fid:selFood.id, name:selFood.n, grams:Math.round(g), kcal:Math.round(selFood.c*g/100), prot:r1((selFood.pr||0)*g/100), meal:$('#meal').value});
+(S.log[curDate] = S.log[curDate]||[]).push({fid:selFood.id, name:selFood.n, grams:Math.round(g), kcal:Math.round(selFood.c*g/100), prot:r1((selFood.pr||0)*g/100), cb: selFood.cb!=null ? r1(selFood.cb*g/100) : undefined, ft: selFood.ft!=null ? r1(selFood.ft*g/100) : undefined, meal:$('#meal').value});
 save(); toast('انضافت ✅');
 selFood = null; $('#foodSearch').value=''; $('#qty').value=100; $('#unit').innerHTML='<option value="g">غرام / مل</option>'; updatePreview();
 renderToday();
@@ -363,9 +462,12 @@ const items = S.log[curDate]||[], total = dayTotal(curDate);
 $('#dateLabel').textContent = (curDate===today() ? 'اليوم — ' : '') + fmtDate(curDate);
 $('#noProfile').hidden = !!p;
 $('#tEaten').textContent = fmt(total);
-const prot = dayProt(curDate), pt = p ? protTarget(p) : 0;
-$('#tProt').textContent = pt ? `${fmt(prot)} / ${pt} غم` : `${fmt(prot)} غم`;
-$('#pBar').style.width = pt ? Math.min(100, prot/pt*100)+'%' : '0';
+const prot = dayProt(curDate), cbT = dayMac(curDate,'cb'), ftT = dayMac(curDate,'ft'), mt = p ? macroTargets(p) : null;
+[['P',prot,mt&&mt.pr],['C',cbT,mt&&mt.cb],['F',ftT,mt&&mt.ft]].forEach(([k,v,t]) => {
+$('#m'+k).textContent = t ? `${fmt(v)} / ${fmt(t)} غم` : `${fmt(v)} غم`;
+$('#b'+k).style.width = t ? Math.min(100, v/t*100)+'%' : '0';
+});
+renderWater();
 if(c){
 const left = c.target - total;
 $('#tTarget').textContent = fmt(c.target);
@@ -382,27 +484,69 @@ let html = '';
 const rows = items.map((it,i)=>({it,i})).filter(x=>x.it.meal===m);
 if(!rows.length) return;
 const sum = rows.reduce((a,x)=>a+x.it.kcal,0), ps = rows.reduce((a,x)=>a+(x.it.prot||0),0);
-html += `<tr class="meal-h"><td>${m} <span class="tag p">${fmt(ps)} غ بروتين</span></td><td class="num">${fmt(sum)} سعرة</td><td></td></tr>`;
-rows.forEach(({it,i}) => html += `<tr><td>${esc(it.name)} <span class="tag">${fmt(it.grams)} غم</span> <span class="tag p">${r1(it.prot||0)} غ بروتين</span></td><td class="num">${fmt(it.kcal)}</td><td class="num"><button class="icon" data-i="${i}" aria-label="حذف">✕</button></td></tr>`);
+const cs = rows.reduce((a,x)=>a+em(x.it,'cb'),0), fs = rows.reduce((a,x)=>a+em(x.it,'ft'),0);
+html += `<tr class="meal-h"><td>${m} ${macTag(ps,cs,fs)}</td><td class="num">${fmt(sum)} سعرة</td><td></td></tr>`;
+rows.forEach(({it,i}) => html += `<tr><td>${esc(it.name)} <span class="tag">${fmt(it.grams)} غم</span> ${macTag(it.prot||0, em(it,'cb'), em(it,'ft'))}</td><td class="num">${fmt(it.kcal)}</td><td class="num"><button class="icon" data-i="${i}" aria-label="حذف">✕</button></td></tr>`);
 });
-html += `<tr class="meal-h"><td>المجموع <span class="tag p">${fmt(prot)} غ بروتين</span></td><td class="num">${fmt(total)} سعرة</td><td></td></tr>`;
+html += `<tr class="meal-h"><td>المجموع ${macTag(prot,cbT,ftT)}</td><td class="num">${fmt(total)} سعرة</td><td></td></tr>`;
 $('#dayTable').innerHTML = html;
+}
+function addWater(ml){
+if(!(ml>0)){ toast('اكتب الكمية بالمل'); return; }
+(S.water[curDate] = S.water[curDate]||[]).push(Math.round(ml));
+save(); toast(`+${fmt(ml)} مل 💧`); renderWater();
+}
+document.querySelectorAll('[data-ml]').forEach(b => b.onclick = () => addWater(+b.dataset.ml));
+$('#wtAdd').onclick = () => { addWater(parseFloat($('#wtCustom').value)); $('#wtCustom').value=''; };
+$('#wtUndo').onclick = () => {
+const a = S.water[curDate]; if(!a || !a.length){ toast('ماكو شي تتراجع عنه'); return; }
+const v = a.pop(); if(!a.length) delete S.water[curDate];
+save(); toast(`انشالت ${fmt(v)} مل`); renderWater();
+};
+function renderWater(){
+const p = profileNow(), need = p ? waterNeed(p) : 0, w = dayWater(curDate);
+$('#wtDrank').textContent = fmt(w);
+$('#wtNeed').textContent = need ? `من ${fmt(need)} مل` : '';
+const bar = $('#wtBar'); bar.style.width = need ? Math.min(100, w/need*100)+'%' : '0';
+$('#wtNote').textContent = !need ? 'اكتب وزنك بتبويب ملفي حتى أحسبلك شكد تحتاج ماء.'
+: w>=need ? '🎉 كمّلت ماي اليوم!'
+: `باقيلك ${fmt(need-w)} مل (تقريباً ${Math.ceil((need-w)/250)} كلاص). بالحر أو وقت الرياضة اشرب أكثر.`;
 }
 $('#cfCat').innerHTML = CATS.map(c=>`<option>${c}</option>`).join('');
 $('#fCat').innerHTML = '<option value="">كل الأصناف</option><option value="__mine">أكلاتي أنا</option>' + CATS.map(c=>`<option>${c}</option>`).join('');
 $('#fSearch').addEventListener('input', renderFoods);
 $('#fCat').addEventListener('change', renderFoods);
+let cfEdit = null;
+function endCfEdit(){
+cfEdit = null; $('#cfTitle').textContent = '🍽️ ضيف أكلة من عندك'; $('#cfAdd').textContent = 'حفظ الأكلة'; $('#cfCancel').hidden = true;
+['cfName','cfKcal','cfPiece','cfProt','cfCarb','cfFat'].forEach(id => $('#'+id).value='');
+}
+$('#cfCancel').onclick = endCfEdit;
 $('#cfAdd').onclick = () => {
 const n = $('#cfName').value.trim(), c = parseFloat($('#cfKcal').value), p = parseFloat($('#cfPiece').value)||0, pr = parseFloat($('#cfProt').value)||0;
+const cbv = $('#cfCarb').value.trim(), ftv = $('#cfFat').value.trim();
 if(!n){ toast('اكتب اسم الأكلة'); return; }
 if(!(c>=0) || isNaN(c)){ toast('اكتب السعرات لكل 100 غم'); return; }
-S.custom.push({id:'c'+Date.now(), n, c, pr, cat:$('#cfCat').value, p, mine:true});
-save(); toast('انحفظت ✅');
-$('#cfName').value=''; $('#cfKcal').value=''; $('#cfPiece').value=''; $('#cfProt').value='';
-renderFoods();
+const data = {n, c, pr, cat:$('#cfCat').value, p, mine:true};
+if(cbv!=='') data.cb = parseFloat(cbv)||0;
+if(ftv!=='') data.ft = parseFloat(ftv)||0;
+if(cfEdit){ const f = S.custom.find(x=>x.id===cfEdit); if(f){ delete f.cb; delete f.ft; Object.assign(f, data); } }
+else S.custom.push(Object.assign({id:'c'+Date.now()}, data));
+save(); toast(cfEdit ? 'انعدلت ✅' : 'انحفظت ✅');
+endCfEdit(); renderFoods();
 };
 $('#foodTable').addEventListener('click', e => {
+const ed = e.target.closest('button[data-edit]');
+if(ed){
+const f = S.custom.find(x=>x.id===ed.dataset.edit); if(!f) return;
+cfEdit = f.id;
+$('#cfName').value=f.n; $('#cfKcal').value=f.c; $('#cfProt').value=f.pr||''; $('#cfPiece').value=f.p||'';
+$('#cfCarb').value = f.cb!=null ? f.cb : ''; $('#cfFat').value = f.ft!=null ? f.ft : ''; $('#cfCat').value=f.cat;
+$('#cfTitle').textContent = '✎ تعديل: '+f.n; $('#cfAdd').textContent = 'حفظ التعديل'; $('#cfCancel').hidden = false;
+window.scrollTo({top:0, behavior:'smooth'}); return;
+}
 const b = e.target.closest('button[data-del]'); if(!b) return;
+if(cfEdit===b.dataset.del) endCfEdit();
 S.custom = S.custom.filter(f=>f.id!==b.dataset.del); save(); renderFoods(); toast('انحذفت');
 });
 function renderFoods(){
@@ -410,8 +554,8 @@ const q = norm($('#fSearch').value), cat = $('#fCat').value;
 let list = allFoods();
 if(cat==='__mine') list = S.custom; else if(cat) list = list.filter(f=>f.cat===cat);
 if(q) list = list.filter(f=>norm(f.n).includes(q));
-$('#foodTable').innerHTML = list.map(f => `<tr><td>${esc(f.n)} ${f.mine?'<span class="tag mine">أكلتي</span>':''}${f.p?` <span class="tag">قطعة ≈ ${fmt(f.p)} غ</span>`:''}</td><td class="num">${fmt(f.c)}</td><td class="num">${r1(f.pr||0)} غ</td><td class="num">${f.mine?`<button class="icon" data-del="${f.id}" aria-label="حذف">✕</button>`:''}</td></tr>`).join('')
-|| '<tr><td class="muted" colspan="4">ماكو نتائج.</td></tr>';
+$('#foodTable').innerHTML = list.map(f => `<tr><td>${esc(f.n)} ${f.mine?'<span class="tag mine">أكلتي</span>':''}${f.p?` <span class="tag">قطعة ≈ ${fmt(f.p)} غ</span>`:''}</td><td class="num">${fmt(f.c)}</td><td class="num">${r1(f.pr||0)} غ</td><td class="num">${f.cb!=null?r1(f.cb)+' غ':'—'}</td><td class="num">${f.ft!=null?r1(f.ft)+' غ':'—'}</td><td class="num">${f.mine?`<button class="icon ed" data-edit="${f.id}" aria-label="تعديل">✎</button><button class="icon" data-del="${f.id}" aria-label="حذف">✕</button>`:''}</td></tr>`).join('')
+|| '<tr><td class="muted" colspan="6">ماكو نتائج.</td></tr>';
 }
 function fillProfile(){
 const p = S.profile; if(!p) return;
@@ -434,13 +578,17 @@ save(); toast('انحفظت ✅'); renderProfile();
 };
 function renderProfile(){
 const p = profileNow(); $('#resultCard').hidden = !p; if(!p) return;
-const c = calc(p);
+const c = calc(p), mt = macroTargets(p);
 $('#pResult').innerHTML = `
 <div class="stat"><small>تحتاج حتى تحافظ على وزنك</small><b>${fmt(c.tdee)}</b> سعرة/يوم</div>
 <div class="stat" style="background:var(--green-l)"><small>حتى تنزل ${p.rate} كغم/أسبوع</small><b>${fmt(c.target)}</b> سعرة/يوم</div>
 <div class="stat"><small>حرق الجسم وهو مرتاح (BMR)</small><b>${fmt(c.bmr)}</b> سعرة</div>
 <div class="stat"><small>مؤشر كتلة الجسم (BMI)</small><b>${r1(c.bmi)}</b> — ${bmiLabel(c.bmi)}</div>
-<div class="stat" style="background:#dbeafe;grid-column:1/-1"><small>💪 البروتين اليومي (حتى تحافظ على عضلاتك وانت تنزل)</small><b>${protTarget(p)}</b> غم/يوم <span class="muted">— يعني 1.6 غم لكل كيلو من ${p.goal&&p.goal<p.weight?'وزنك المستهدف':'وزنك'}</span></div>`;
+<div class="stat" style="background:#dbeafe;grid-column:1/-1"><small>💪 البروتين اليومي (حتى تحافظ على عضلاتك وانت تنزل)</small><b>${protTarget(p)}</b> غم/يوم <span class="muted">— يعني 1.6 غم لكل كيلو من ${p.goal&&p.goal<p.weight?'وزنك المستهدف':'وزنك'}</span></div>
+<div class="stat" style="background:#ffedd5"><small>🍞 الكارب اليومي</small><b>${fmt(mt.cb)}</b> غم</div>
+<div class="stat" style="background:#f3e8ff"><small>🧈 الدهون اليومية</small><b>${fmt(mt.ft)}</b> غم</div>
+<div class="stat" style="background:#e0f2fe;grid-column:1/-1"><small>💧 الماء اليومي</small><b>${fmt(waterNeed(p))}</b> مل <span class="muted">— تقريباً ${Math.round(waterNeed(p)/250)} كلاص (35 مل لكل كيلو${p.act>=1.55?' + نص لتر للرياضة':''})</span></div>
+<p class="muted" style="grid-column:1/-1;margin:0">الدهون تقريباً 27% من سعراتك، والكارب هو الباقي بعد البروتين والدهون. إذا قلّ الكارب عن الهدف وزاد البروتين ماكو مشكلة، المهم ما تتجاوز السعرات.</p>`;
 let warn = '';
 if(c.clamped) warn += `<div class="warn">سرعة النزول اللي اخترتها تحتاج سعرات أقل من ${c.floor}، وهذا مو صحي. لهذا خليت هدفك ${c.floor} سعرة كحد أدنى، أو اختار سرعة أقل.</div>`;
 if(p.goal && p.goal < p.weight) warn += `<div class="warn" style="background:#eff6ff;color:#1e3a8a">باقي ${r1(p.weight-p.goal)} كغم لهدفك. بسرعة ${p.rate} كغم بالأسبوع تحتاج تقريباً <b>${Math.ceil((p.weight-p.goal)/p.rate)} أسبوع</b>.</div>`;
@@ -460,15 +608,32 @@ rd.onload = () => { try{ const d = JSON.parse(rd.result); if(!d || !('log' in d)
 rd.readAsText(f); e.target.value='';
 };
 $('#wDate').value = today();
+let wEdit = null;
+function endWEdit(){
+wEdit = null; $('#wTitle').textContent = '⚖️ سجّل وزنك'; $('#wAdd').textContent = 'حفظ الوزن'; $('#wCancel').hidden = true;
+$('#wVal').value=''; $('#wDate').value = today();
+}
+$('#wCancel').onclick = endWEdit;
 $('#wAdd').onclick = () => {
 const d = $('#wDate').value, w = parseFloat($('#wVal').value);
 if(!d || !(w>=30 && w<=300)){ toast('اكتب الوزن صح'); return; }
+// التعديل يغيّر سجل الوزن فقط — سجل الأكل ما يتأثر
+if(wEdit && wEdit!==d) S.weights = S.weights.filter(x=>x.d!==wEdit);
 upsertWeight(d, w);
 if(S.profile) S.profile.weight = currentWeight();
-save(); $('#wVal').value=''; toast('انحفظ الوزن ✅'); renderStats();
+save(); toast(wEdit ? 'انعدل الوزن ✅' : 'انحفظ الوزن ✅'); endWEdit(); renderStats();
 };
 $('#wTable').addEventListener('click', e => {
+const ed = e.target.closest('button[data-we]');
+if(ed){
+const x = S.weights.find(v=>v.d===ed.dataset.we); if(!x) return;
+wEdit = x.d; $('#wDate').value = x.d; $('#wVal').value = x.w;
+$('#wTitle').textContent = '✎ تعديل وزن '+fmtDate(x.d,{day:'numeric',month:'long',year:'numeric'});
+$('#wAdd').textContent = 'حفظ التعديل'; $('#wCancel').hidden = false;
+window.scrollTo({top:0, behavior:'smooth'}); $('#wVal').focus(); return;
+}
 const b = e.target.closest('button[data-wd]'); if(!b) return;
+if(wEdit===b.dataset.wd) endWEdit();
 S.weights = S.weights.filter(x=>x.d!==b.dataset.wd);
 if(S.profile && S.weights.length) S.profile.weight = currentWeight();
 save(); renderStats();
@@ -500,7 +665,11 @@ const change = (first && last && W.length>1) ? last.w - first.w : null;
 const loggedDays = Object.keys(S.log).filter(d=>dayTotal(d)>0);
 const avgAll = loggedDays.length ? loggedDays.reduce((a,d)=>a+dayTotal(d),0)/loggedDays.length : 0;
 const avgProt = loggedDays.length ? loggedDays.reduce((a,d)=>a+dayProt(d),0)/loggedDays.length : 0;
-const pt = p ? protTarget(p) : 0;
+const pt = p ? protTarget(p) : 0, mt = p ? macroTargets(p) : null;
+const avgCb = loggedDays.length ? loggedDays.reduce((a,d)=>a+dayMac(d,'cb'),0)/loggedDays.length : 0;
+const avgFt = loggedDays.length ? loggedDays.reduce((a,d)=>a+dayMac(d,'ft'),0)/loggedDays.length : 0;
+const waterDays = [...new Set(Object.keys(S.water).concat(loggedDays))].filter(d=>dayWater(d)>0);
+const avgW = waterDays.length ? waterDays.reduce((a,d)=>a+dayWater(d),0)/waterDays.length : 0;
 const cls = v => v<0?'down':v>0?'up':'';
 const sign = v => '<bdi dir="ltr">'+(v>0?'+':'')+r1(v)+'</bdi>';
 $('#overview').innerHTML = `
@@ -511,7 +680,10 @@ $('#overview').innerHTML = `
 <div class="stat"><small>أيام مسجّلة</small><b>${loggedDays.length}</b> يوم</div>
 <div class="stat"><small>أيام ضمن الهدف</small><b>${c?loggedDays.filter(d=>dayTotal(d)<=c.target).length:'—'}</b> يوم</div>
 <div class="stat"><small>معدل البروتين اليومي</small><b>${loggedDays.length?fmt(avgProt):'—'}</b> غم</div>
-<div class="stat"><small>هدف البروتين</small><b>${pt||'—'}</b> غم</div>`;
+<div class="stat"><small>هدف البروتين</small><b>${pt||'—'}</b> غم</div>
+<div class="stat"><small>معدل الكارب اليومي</small><b>${loggedDays.length?fmt(avgCb):'—'}</b> غم${mt?` <span class="muted">/ ${fmt(mt.cb)}</span>`:''}</div>
+<div class="stat"><small>معدل الدهون اليومي</small><b>${loggedDays.length?fmt(avgFt):'—'}</b> غم${mt?` <span class="muted">/ ${fmt(mt.ft)}</span>`:''}</div>
+<div class="stat" style="grid-column:1/-1"><small>💧 معدل الماء اليومي</small><b>${waterDays.length?fmt(avgW):'—'}</b> مل${p?` <span class="muted">/ ${fmt(waterNeed(p))}</span>`:''}</div>`;
 const tips = [];
 const thisW = weeks.find(w=>w.ws===weekStart(today()));
 const lastW = weeks.find(w=>w.ws===addDays(weekStart(today()),-7));
@@ -535,6 +707,11 @@ if(c && loggedDays.length>=3 && avgAll < c.floor) tips.push(`⚠️ معدل أ�
 if(p && p.goal && last && last.w>p.goal) tips.push(`باقيلك ${r1(last.w-p.goal)} كغم، تقريباً ${Math.ceil((last.w-p.goal)/p.rate)} أسبوع إذا التزمت.`);
 if(p && p.goal && last && last.w<=p.goal) tips.push('🎉 وصلت لهدفك! تكدر تغيّر هدفك أو تاكل على سعرات المحافظة.');
 if(!W.length) tips.push('سجّل وزنك مرة بالأسبوع حتى أطلعلك شكد تغيّر.');
+if(p){
+const ws = weekStart(today()), wd = waterDays.filter(d=>d>=ws && d<=today());
+if(wd.length){ const a = wd.reduce((s,d)=>s+dayWater(d),0)/wd.length, need = waterNeed(p);
+tips.push(a >= need*0.9 ? `💧 شربك للماي هذا الأسبوع زين: معدل ${fmt(a)} مل باليوم.` : `💧 هذا الأسبوع تشرب معدل ${fmt(a)} مل باليوم، والمفروض حوالي ${fmt(need)}. خلي قنينة ماي يمّك.`); }
+}
 $('#insights').innerHTML = tips.map(t=>`<li>${t}</li>`).join('');
 $('#wChart').innerHTML = W.length>=2 ? lineChart(W) : '<p class="muted">تحتاج تسجل وزنك مرتين على الأقل حتى يطلع الرسم.</p>';
 const days7 = []; for(let i=6;i>=0;i--) days7.push(addDays(today(),-i));
@@ -545,9 +722,58 @@ $('#weekTable').innerHTML = weeks.slice().reverse().slice(0,12).map(w=>`<tr>
 <td class="num ${w.diff!=null?cls(w.diff):''}">${w.diff!=null?sign(w.diff):'—'}</td></tr>`).join('')
 || '<tr><td class="muted" colspan="6">ماكو بيانات بعد.</td></tr>';
 $('#wTable').innerHTML = W.slice().reverse().map((x,i,arr)=>{ const prev = arr[i+1]; const d = prev? x.w-prev.w : null;
-return `<tr><td>${fmtDate(x.d,{day:'numeric',month:'long',year:'numeric'})}</td><td class="num"><b>${r1(x.w)}</b> كغم</td><td class="num ${d!=null?cls(d):''}">${d!=null?sign(d):''}</td><td class="num"><button class="icon" data-wd="${x.d}" aria-label="حذف">✕</button></td></tr>`; }).join('')
+return `<tr><td>${fmtDate(x.d,{day:'numeric',month:'long',year:'numeric'})}</td><td class="num"><b>${r1(x.w)}</b> كغم</td><td class="num ${d!=null?cls(d):''}">${d!=null?sign(d):''}</td><td class="num"><button class="icon ed" data-we="${x.d}" aria-label="تعديل">✎</button><button class="icon" data-wd="${x.d}" aria-label="حذف">✕</button></td></tr>`; }).join('')
 || '<tr><td class="muted">ماكو أوزان مسجلة.</td></tr>';
+renderConsumption();
 }
+/* ===== شكد أكلت من كل أكلة ===== */
+const monthName = ym => pd(ym+'-01').toLocaleDateString(LOC, {month:'long', year:'numeric'});
+const prevMonth = () => { const d = pd(today()); d.setDate(1); d.setMonth(d.getMonth()-1); return ds(d).slice(0,7); };
+function fillPeriods(){
+const sel = $('#cPeriod'), cur = sel.value || 'm', m = today().slice(0,7), pm = prevMonth();
+const months = [...new Set(Object.keys(S.log).map(d=>d.slice(0,7)))].filter(x=>x!==m && x!==pm).sort().reverse();
+sel.innerHTML = [['w','هذا الأسبوع'],['m','هذا الشهر — '+monthName(m)],['pm','الشهر الماضي — '+monthName(pm)],['30','آخر 30 يوم'],
+...months.map(x=>[x, monthName(x)]),['all','من البداية']].map(([v,l])=>`<option value="${v}">${esc(l)}</option>`).join('');
+sel.value = [...sel.options].some(o=>o.value===cur) ? cur : 'm';
+}
+function periodRange(v){
+const t = today();
+if(v==='w') return [weekStart(t), addDays(weekStart(t),6)];
+if(v==='30') return [addDays(t,-29), t];
+if(v==='all') return ['0000-00-00', '9999-12-31'];
+const ym = v==='m' ? t.slice(0,7) : v==='pm' ? prevMonth() : v;
+return [ym+'-01', ym+'-31'];
+}
+const qtyFmt = (g, ml) => g>=1000 ? `${r1(g/1000)} ${ml?'لتر':'كغم'}` : `${fmt(g)} ${ml?'مل':'غم'}`;
+function renderConsumption(){
+fillPeriods();
+const [a,b] = periodRange($('#cPeriod').value), grp = $('#cGroup').value, q = norm($('#cSearch').value), sort = $('#cSort').value;
+const DRINK = CATS[11], map = new Map();
+const days = Object.keys(S.log).filter(d=>d>=a && d<=b && S.log[d].length);
+days.forEach(d => S.log[d].forEach(it => {
+const f = foodById(it.fid), nm = f ? f.n : it.name;
+if(q && !(' '+norm(nm)).includes(' '+q)) return; // من بداية الكلمة، حتى «بيض» ما يطلع «تمن أبيض»
+const cat = f ? f.cat : 'غير معروف';
+const key = grp==='cat' ? cat : (it.fid || nm);
+let r = map.get(key);
+if(!r){ r = {label: grp==='cat' ? cat : nm, n:0, g:0, k:0, p:0, piece: grp==='cat' ? 0 : (f && f.p || 0), ml: cat===DRINK}; map.set(key, r); }
+r.n++; r.g += it.grams; r.k += it.kcal; r.p += (it.prot||0);
+}));
+const list = [...map.values()].sort((x,y) => sort==='k' ? y.k-x.k : sort==='n' ? y.n-x.n : y.g-x.g);
+$('#cHead').textContent = grp==='cat' ? 'الصنف' : 'الأكلة';
+$('#cSummary').textContent = days.length ? `${days.length} يوم مسجّل بهالفترة · ${list.length} ${grp==='cat'?'صنف':'أكلة'}` : '';
+if(!list.length){ $('#cTable').innerHTML = `<tr><td class="muted" colspan="6">${days.length ? 'ماكو أكلة بهالاسم بهالفترة.' : 'ما مسجّل أكل بهالفترة.'}</td></tr>`; return; }
+let html = list.map(r => `<tr><td>${esc(r.label)}</td><td class="num">${r.n}</td><td class="num">${qtyFmt(r.g, r.ml)}</td>
+<td class="num">${r.piece ? '≈ '+(r.g/r.piece>=10 ? fmt(r.g/r.piece) : r1(r.g/r.piece)) : '—'}</td><td class="num">${fmt(r.k)}</td><td class="num">${fmt(r.p)} غ</td></tr>`).join('');
+if(list.length>1){
+const T = list.reduce((s,r)=>({n:s.n+r.n, g:s.g+r.g, k:s.k+r.k, p:s.p+r.p}), {n:0,g:0,k:0,p:0});
+const pc = list.every(r=>r.piece) ? '≈ '+fmt(list.reduce((s,r)=>s+r.g/r.piece,0)) : '';
+html += `<tr class="tot"><td>المجموع</td><td class="num">${T.n}</td><td class="num">${qtyFmt(T.g, list.every(r=>r.ml))}</td><td class="num">${pc}</td><td class="num">${fmt(T.k)}</td><td class="num">${fmt(T.p)} غ</td></tr>`;
+}
+$('#cTable').innerHTML = html;
+}
+['cPeriod','cGroup','cSort'].forEach(id => $('#'+id).addEventListener('change', renderConsumption));
+$('#cSearch').addEventListener('input', renderConsumption);
 function lineChart(pts){
 const Wd=340, H=180, pl=34, pr=22, pt=12, pb=26;
 const t0 = pd(pts[0].d).getTime(), t1 = pd(pts[pts.length-1].d).getTime() || t0+1;

@@ -1,5 +1,5 @@
 // يحفظ ملفات البرنامج بالجهاز حتى يشتغل بدون نت
-const CACHE = 'calories-v4';
+const CACHE = 'calories-v5';
 const FILES = ['./', './index.html', './manifest.json'];
 
 self.addEventListener('install', e => {
