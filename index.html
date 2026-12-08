@@ -82,6 +82,10 @@ button.icon.ed{color:var(--blue)}
 .tag.ft{background:#f3e8ff;color:#6b21a8}
 tr.tot td{font-weight:700;background:#f6f8f7}
 .warn{background:#fff7ed;color:#9a3412;border-radius:10px;padding:8px 10px;font-size:.85rem;margin-top:8px}
+.days{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.days button{background:#eef2ef;color:var(--text);border:0;border-radius:10px;padding:10px 2px;font:inherit;font-size:.85rem;font-weight:700;cursor:pointer}
+.days button.active{background:var(--green);color:#fff}
+.ex-del{display:block;margin-top:6px;margin-right:auto}
 </style>
 </head>
 <body>
@@ -144,6 +148,14 @@ tr.tot td{font-weight:700;background:#f6f8f7}
 <table><tbody id="dayTable"></tbody></table>
 <p class="muted">ب = بروتين · ك = كارب · د = دهون (بالغرام)</p>
 </div>
+</section>
+<section class="tab" id="tab-courses">
+<div class="card">
+<h2>🏋️ الكورسات</h2>
+<div class="days" id="coDays"></div>
+</div>
+<div id="coList"></div>
+<button class="btn" id="coAdd">➕ إضافة تمرين</button>
 </section>
 <section class="tab" id="tab-foods">
 <div class="card">
@@ -264,6 +276,7 @@ tr.tot td{font-weight:700;background:#f6f8f7}
 </main>
 <nav>
 <button data-tab="today" class="active"><span>📅</span>اليوم</button>
+<button data-tab="courses"><span>🏋️</span>الكورسات</button>
 <button data-tab="foods"><span>🍽️</span>الأكلات</button>
 <button data-tab="stats"><span>📊</span>الإحصائيات</button>
 <button data-tab="profile"><span>👤</span>ملفي</button>
@@ -370,7 +383,7 @@ const fmt = x => Math.round(x).toLocaleString('en-US');
 const today = () => ds(new Date());
 function toast(msg){ const t=$('#toast'); t.textContent=msg; t.classList.add('show'); clearTimeout(toast.h); toast.h=setTimeout(()=>t.classList.remove('show'),1800); }
 const KEY = 'calorie_app_v1';
-const blank = () => ({profile:null, custom:[], log:{}, weights:[], water:{}});
+const blank = () => ({profile:null, custom:[], log:{}, weights:[], water:{}, courses:[[],[],[],[]]});
 let S = load();
 function load(){ try{ const d = JSON.parse(localStorage.getItem(KEY)); if(d && typeof d==='object') return Object.assign(blank(), d); }catch(e){} return blank(); }
 function save(){ try{ localStorage.setItem(KEY, JSON.stringify(S)); }catch(e){ toast('ما كدرت أحفظ — المتصفح مانع الحفظ'); } }
@@ -806,7 +819,47 @@ s += `<text x="${x+w/2}" y="${H-8}" font-size="10" fill="#6b7570" text-anchor="m
 if(target) s += `<line x1="${pl}" x2="${Wd-pr}" y1="${Y(target)}" y2="${Y(target)}" stroke="#ea8a0c" stroke-dasharray="5 4" stroke-width="1.5"/><text x="${Wd-pr}" y="${Y(target)-4}" font-size="10" fill="#ea8a0c" text-anchor="end">الهدف ${fmt(target)}</text>`;
 return `<svg viewBox="0 0 ${Wd} ${H}" direction="ltr">${s}</svg>`;
 }
-function render(){ renderToday(); renderFoods(); renderStats(); renderProfile(); }
+/* ===== الكورسات ===== */
+const DAY_NAMES = ['اليوم الأول','اليوم الثاني','اليوم الثالث','اليوم الرابع'];
+let coDay = 0;
+function dayList(){
+if(!Array.isArray(S.courses)) S.courses = [];
+if(!Array.isArray(S.courses[coDay])) S.courses[coDay] = [];
+return S.courses[coDay];
+}
+function renderCourses(){
+$('#coDays').innerHTML = DAY_NAMES.map((n,i)=>`<button data-day="${i}" class="${i===coDay?'active':''}">${n}</button>`).join('');
+$('#coList').innerHTML = dayList().map((x,i)=>`<div class="card" data-ex="${i}">
+<label>التمرين</label><input data-k="name" value="${esc(x.name||'')}" placeholder="مثلاً: بنج برس">
+<div class="row">
+<div><label>كم سيت</label><input data-k="sets" inputmode="numeric" value="${esc(x.sets||'')}"></div>
+<div><label>الوزن الواصله (كغم)</label><input data-k="weight" inputmode="decimal" value="${esc(x.weight||'')}"></div>
+</div>
+<label>ملاحظة</label><input data-k="note" value="${esc(x.note||'')}">
+<button class="icon ex-del">✕ حذف التمرين</button>
+</div>`).join('') || '<div class="card muted">ماكو تمارين بهذا اليوم بعد.</div>';
+}
+$('#coDays').addEventListener('click', e => {
+const b = e.target.closest('button[data-day]'); if(!b) return;
+coDay = +b.dataset.day; renderCourses();
+});
+$('#coList').addEventListener('input', e => {
+const card = e.target.closest('[data-ex]'); if(!card) return;
+dayList()[+card.dataset.ex][e.target.dataset.k] = e.target.value;
+save();
+});
+$('#coList').addEventListener('click', e => {
+if(!e.target.closest('.ex-del')) return;
+const i = +e.target.closest('[data-ex]').dataset.ex, x = dayList()[i];
+if((x.name||x.sets||x.weight||x.note) && !confirm('تحذف هذا التمرين؟')) return;
+dayList().splice(i,1); save(); renderCourses();
+});
+$('#coAdd').onclick = () => {
+dayList().push({name:'', sets:'', weight:'', note:''});
+save(); renderCourses();
+$('#coList').lastElementChild.querySelector('input').focus();
+};
+function render(){ renderToday(); renderFoods(); renderStats(); renderProfile(); renderCourses(); }
 fillProfile(); render();
 if(!S.profile){ document.querySelector('nav button[data-tab="profile"]').click(); }
 if('serviceWorker' in navigator && location.protocol.startsWith('http')){ navigator.serviceWorker.register('sw.js').catch(()=>{}); }
